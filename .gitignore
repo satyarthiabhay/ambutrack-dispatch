@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+target/
+.idea/
+.vscode/
+*.iml
+*.swp
+.project
+.classpath
+.settings/
+*.log
+logs/
+.DS_Store
+Thumbs.db

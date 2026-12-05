@@ -1,0 +1,14 @@
+**/target
+.git
+.github
+.mvn
+*.log
+.env
+.env.*
+!.env.example
+.idea
+.vscode
+*.iml
+.project
+.classpath
+.settings

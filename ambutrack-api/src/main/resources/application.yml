@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: ambutrack-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ambutrack}
+    username: ${DATABASE_USERNAME:ambutrack}
+    password: ${DATABASE_PASSWORD}
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 2000
+        request.timeout.ms: 1500
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+ambutrack:
+  dispatch:
+    offer-timeout-seconds: ${AMBUTRACK_OFFER_TIMEOUT_SECONDS:20}
+    expiry-poll-ms: ${AMBUTRACK_OFFER_EXPIRY_POLL_MS:1000}
+    retry-poll-ms: ${AMBUTRACK_DISPATCH_RETRY_POLL_MS:1000}
+    road-factor: ${AMBUTRACK_ETA_ROAD_FACTOR:1.3}
+    average-speed-kmh: ${AMBUTRACK_ETA_AVERAGE_SPEED_KMH:40}
+  stale-detection:
+    poll-ms: ${AMBUTRACK_STALE_POLL_MS:5000}
+  security:
+    jwt-secret: ${AMBUTRACK_JWT_SECRET}
+    tracking-token-secret: ${AMBUTRACK_TRACKING_TOKEN_SECRET}
+  triage:
+    provider: ${AMBUTRACK_TRIAGE_PROVIDER:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+logging:
+  structured:
+    format:
+      console: logstash

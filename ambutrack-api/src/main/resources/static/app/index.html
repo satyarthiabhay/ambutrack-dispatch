@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AmbuTrack Local Demo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/app/">AmbuTrack <span>LOCAL DEMO</span></a>
+    <nav aria-label="Project links">
+      <a href="/swagger-ui">API docs</a>
+      <a href="/actuator/prometheus">Metrics</a>
+      <button id="logout" class="quiet hidden" type="button">Sign out</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="auth-view" class="auth-layout">
+      <div class="intro">
+        <p class="eyebrow">BENGALURU · DISPATCH SANDBOX</p>
+        <h1>Emergency response, <em>in motion.</em></h1>
+        <p>Explore caller intake, live dispatch, and ambulance tracking with a seeded local fleet.</p>
+        <p id="local-message" class="notice" role="status">Sign in or create a local demo account.</p>
+      </div>
+      <div class="panel auth-panel">
+        <h2>Choose your role</h2>
+        <div class="role-picker" role="group" aria-label="Role">
+          <button type="button" class="role-button selected" data-role="CALLER">Caller</button>
+          <button type="button" class="role-button" data-role="DISPATCHER">Dispatcher</button>
+          <button type="button" class="role-button" data-role="DRIVER">Driver</button>
+        </div>
+        <div class="auth-tabs">
+          <button id="login-mode" type="button" class="selected">Login</button>
+          <button id="register-mode" type="button">Register</button>
+        </div>
+        <form id="auth-form">
+          <label>Username <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
+          <label>Password <input id="password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="72"></label>
+          <div id="driver-fields" class="hidden">
+            <label>Ambulance call sign <input id="call-sign" maxlength="40"></label>
+            <label>Capability
+              <select id="capability">
+                <option value="BLS">BLS</option>
+                <option value="ALS">ALS</option>
+              </select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button type="button" id="auth-sample" class="secondary">Fill sample data</button>
+            <button type="submit" id="auth-submit">Login</button>
+          </div>
+        </form>
+        <button type="button" id="demo-account" class="text-button">Use demo account</button>
+        <p id="auth-error" class="error" role="alert"></p>
+      </div>
+    </section>
+
+    <section id="caller-view" class="role-view hidden">
+      <div class="section-heading">
+        <div><p class="eyebrow">CALLER</p><h1>Request an ambulance</h1></div>
+        <p id="caller-user" class="muted"></p>
+      </div>
+      <div class="workspace two-column">
+        <section class="panel">
+          <h2>Choose pickup</h2>
+          <p class="muted">Click the map to set the pickup location.</p>
+          <div id="caller-map" class="map"></div>
+          <p id="pickup-label" class="small muted">No pickup selected</p>
+          <div class="legend"><span><i class="legend-pickup"></i>Pickup</span><span><i class="legend-ambulance"></i>Ambulance</span></div>
+        </section>
+        <section class="panel">
+          <h2>Emergency details</h2>
+          <form id="emergency-form">
+            <label>Severity
+              <select id="severity">
+                <option value="LOW">Low</option>
+                <option value="MEDIUM" selected>Medium</option>
+                <option value="CRITICAL">Critical</option>
+              </select>
+            </label>
+            <label>Patients <input id="patient-count" type="number" min="1" max="50" value="1" required></label>
+            <label>Required capability
+              <select id="required-capability">
+                <option value="BLS">BLS</option>
+                <option value="ALS">ALS</option>
+              </select>
+            </label>
+            <label>Notes <textarea id="notes" maxlength="500" rows="3" placeholder="Describe the emergency"></textarea></label>
+            <div class="button-row">
+              <button type="button" id="emergency-sample" class="secondary">Fill sample data</button>
+              <button type="submit">Request ambulance</button>
+            </div>
+          </form>
+          <button id="retry-request" type="button" class="secondary hidden">Retry same request</button>
+          <p id="caller-error" class="error" role="alert"></p>
+          <div id="tracking-card" class="tracking-card hidden">
+            <h3>Live tracking</h3>
+            <dl>
+              <dt>Trip status</dt><dd id="trip-status">—</dd>
+              <dt>ETA</dt><dd id="trip-eta">—</dd>
+              <dt>Ambulance</dt><dd id="trip-call-sign">Awaiting assignment</dd>
+              <dt>Triage</dt><dd><span id="triage-badge" class="badge">RULES</span> <span id="triage-severity"></span></dd>
+            </dl>
+            <p id="sse-state" class="small muted" role="status"></p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="dispatcher-view" class="role-view hidden">
+      <div class="section-heading">
+        <div><p class="eyebrow">DISPATCHER</p><h1>Fleet overview</h1></div>
+        <div class="button-row"><p id="dispatcher-user" class="muted"></p><button id="reset-demo" class="secondary" type="button">Reset demo</button></div>
+      </div>
+      <div class="workspace dispatcher-grid">
+        <section class="panel">
+          <h2>Live fleet</h2>
+          <div id="dispatcher-map" class="map"></div>
+          <div class="legend"><span><i class="legend-fleet"></i>Available</span><span><i class="legend-busy"></i>Busy / offered</span><span><i class="legend-stale"></i>Stale</span></div>
+        </section>
+        <section class="panel">
+          <h2>Active trips</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Trip</th><th>Status</th><th>Severity</th><th>Triage</th><th>Ambulance</th></tr></thead>
+              <tbody id="trip-rows"></tbody>
+            </table>
+          </div>
+          <div id="trip-details" class="trip-details">
+            <p class="muted">Select a trip to inspect its timeline.</p>
+          </div>
+          <form id="cancel-form" class="hidden">
+            <label>Cancellation reason <textarea id="cancel-reason" maxlength="300" required></textarea></label>
+            <div class="button-row"><button type="button" id="cancel-sample" class="secondary">Fill sample data</button><button type="submit" class="danger">Cancel trip</button></div>
+          </form>
+          <p id="dispatcher-error" class="error" role="alert"></p>
+        </section>
+      </div>
+    </section>
+
+    <section id="driver-view" class="role-view hidden">
+      <div class="section-heading">
+        <div><p class="eyebrow">DRIVER</p><h1>Driver console</h1></div>
+        <p id="driver-user" class="muted"></p>
+      </div>
+      <div class="workspace two-column">
+        <section class="panel">
+          <h2>My ambulance</h2>
+          <p id="driver-ambulance" class="large-label"></p>
+          <div id="driver-map" class="map"></div>
+          <p id="driver-location" class="small muted"></p>
+          <div class="button-row">
+            <button id="drive-to-pickup" type="button" disabled>Drive to pickup</button>
+            <button id="go-offline" type="button" class="secondary">Go offline</button>
+            <button id="gps-jump" type="button" class="secondary">Send GPS jump</button>
+          </div>
+          <p id="driver-message" class="notice" role="status"></p>
+        </section>
+        <section class="panel">
+          <h2>Pending offer</h2>
+          <div id="offer-card" class="offer-card">
+            <p id="offer-state" class="muted">Checking for offers…</p>
+            <p id="offer-trip"></p>
+            <p id="offer-pickup"></p>
+            <p id="offer-countdown" class="countdown"></p>
+            <div class="button-row">
+              <button id="accept-offer" type="button" disabled>Accept</button>
+              <button id="decline-offer" type="button" class="secondary" disabled>Decline</button>
+            </div>
+          </div>
+          <div id="driver-status-panel" class="hidden">
+            <h3>Trip status</h3>
+            <p id="driver-trip-status" class="badge">—</p>
+            <div id="status-buttons" class="button-row"></div>
+          </div>
+          <p id="driver-error" class="error" role="alert"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/app/app.js"></script>
+</body>
+</html>

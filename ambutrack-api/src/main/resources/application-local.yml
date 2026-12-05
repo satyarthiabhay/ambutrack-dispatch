@@ -1,0 +1,5 @@
+ambutrack:
+  local:
+    simulation:
+      enabled: true
+      interval-ms: 2000

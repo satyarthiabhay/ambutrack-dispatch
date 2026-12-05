@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a36">
+  <title>AmbuTrack Demo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/demo/style.css">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="/demo/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/demo/" aria-label="AmbuTrack Demo home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span><strong>AmbuTrack</strong><small>Dispatch demo</small></span>
+    </a>
+    <span class="environment-tag">LOCAL DEMO</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Synthetic data only</p>
+        <h1>Emergency dispatch, in motion.</h1>
+        <p class="intro-copy">Explore the dispatcher, caller and driver flows against your local AmbuTrack API.</p>
+      </div>
+      <aside class="safety-notice">
+        <strong>Educational demo only</strong>
+        <span>Not a real emergency service. Never use this page to request real-world medical care.</span>
+      </aside>
+    </section>
+
+    <p id="auth-message" class="notice" role="status" aria-live="polite"></p>
+
+    <nav class="tabs" aria-label="Demo roles">
+      <button class="tab-button is-active" type="button" data-tab="dispatcher" aria-selected="true">Dispatcher</button>
+      <button class="tab-button" type="button" data-tab="caller" aria-selected="false">Caller</button>
+      <button class="tab-button" type="button" data-tab="driver" aria-selected="false">Driver</button>
+    </nav>
+
+    <section class="tab-panel" id="dispatcher-panel" aria-labelledby="dispatcher-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Operations</p>
+          <h2 id="dispatcher-heading">Fleet and active trips</h2>
+        </div>
+        <p id="dispatcher-message" class="inline-message" role="status" aria-live="polite"></p>
+      </div>
+      <div id="fleet-map" class="map" aria-label="Live ambulance fleet map"></div>
+      <div class="legend" aria-label="Ambulance status legend">
+        <span><i class="legend-dot available"></i>Available</span>
+        <span><i class="legend-dot offered"></i>Offered</span>
+        <span><i class="legend-dot assigned"></i>Assigned</span>
+        <span><i class="legend-dot stale"></i>Stale / offline</span>
+      </div>
+
+      <div class="content-card">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">Dispatch queue</p>
+            <h3>Active trips</h3>
+          </div>
+          <span class="refresh-hint">Refreshes every 2 seconds</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Trip</th>
+                <th scope="col">Status</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Triage</th>
+                <th scope="col">Assigned ambulance</th>
+              </tr>
+            </thead>
+            <tbody id="trip-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">Audit trail</p>
+            <h3>Selected trip timeline</h3>
+          </div>
+          <span id="timeline-trip-label" class="refresh-hint">Select a trip above</span>
+        </div>
+        <ol id="timeline-list" class="timeline" aria-live="polite"></ol>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="caller-panel" aria-labelledby="caller-heading" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Request help</p>
+          <h2 id="caller-heading">Create a synthetic emergency</h2>
+        </div>
+        <p id="caller-message" class="inline-message" role="status" aria-live="polite"></p>
+      </div>
+      <div class="caller-layout">
+        <form id="intake-form" class="content-card form-card">
+          <p class="form-help">Click the map to choose a pickup point. The default is central Bengaluru.</p>
+          <p class="coordinate-readout">Pickup: <span id="pickup-coordinate">12.9716, 77.5946</span></p>
+
+          <label for="severity">Caller severity</label>
+          <select id="severity" name="severity">
+            <option value="">Let triage assess</option>
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="CRITICAL">Critical</option>
+          </select>
+
+          <label for="patient-count">Patients</label>
+          <input id="patient-count" name="patientCount" type="number" min="1" max="50" value="1" required>
+
+          <label for="capability">Required ambulance</label>
+          <select id="capability" name="requiredCapability">
+            <option value="BLS">BLS</option>
+            <option value="ALS">ALS</option>
+          </select>
+
+          <label for="notes">Notes <span class="muted">(synthetic only)</span></label>
+          <textarea id="notes" name="notes" rows="4" maxlength="500" placeholder="Describe the demo scenario"></textarea>
+
+          <button class="button button-primary" type="submit">Create emergency</button>
+        </form>
+
+        <div class="caller-map-column">
+          <div id="caller-map" class="map caller-map" aria-label="Choose pickup and view responding ambulance"></div>
+          <div class="legend map-legend" aria-label="Live tracking map legend">
+            <span><i class="legend-dot pickup"></i>Pickup</span>
+            <span><i class="legend-dot ambulance"></i>Ambulance</span>
+          </div>
+          <div class="content-card tracking-card" aria-live="polite">
+            <div class="tracking-header">
+              <div>
+                <p class="eyebrow">Live tracking</p>
+                <h3 id="caller-status">No active trip</h3>
+              </div>
+              <span id="caller-eta" class="eta-badge">ETA —</span>
+            </div>
+            <p id="caller-trip-id" class="muted"></p>
+            <p id="caller-ambulance" class="tracking-ambulance">Waiting for ambulance assignment.</p>
+            <p id="caller-capability" class="muted"></p>
+            <p id="caller-triage" class="triage-result">Triage result will appear here.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="driver-panel" aria-labelledby="driver-heading" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Ambulance crew</p>
+          <h2 id="driver-heading">Driver console</h2>
+        </div>
+        <p id="driver-message" class="inline-message" role="status" aria-live="polite"></p>
+      </div>
+      <div class="driver-layout">
+        <div class="content-card driver-card">
+          <label for="driver-ambulance">Choose an ambulance</label>
+          <select id="driver-ambulance">
+            <option value="">Waiting for fleet positions…</option>
+          </select>
+          <p class="form-help">Offers are checked every second for the selected ambulance.</p>
+          <div id="offer-card" class="offer-card" hidden>
+            <p class="eyebrow">Incoming offer</p>
+            <h3>Trip <span id="offer-trip-id"></span></h3>
+            <p>Pickup: <span id="offer-pickup"></span></p>
+            <p class="countdown">Expires in <strong id="offer-countdown">—</strong></p>
+            <div class="button-row">
+              <button id="accept-offer" class="button button-primary" type="button">Accept</button>
+              <button id="decline-offer" class="button button-secondary" type="button">Decline</button>
+            </div>
+          </div>
+          <p id="driver-no-offer" class="empty-state">Select an ambulance to check for offers.</p>
+        </div>
+
+        <div class="content-card driver-card">
+          <p class="eyebrow">Trip lifecycle</p>
+          <h3 id="driver-active-trip">No accepted trip</h3>
+          <p class="form-help">Status updates follow the trip state machine; illegal moves are rejected.</p>
+          <div class="status-actions">
+            <button class="button button-secondary" type="button" data-driver-status="EN_ROUTE_TO_PATIENT" disabled>En route</button>
+            <button class="button button-secondary" type="button" data-driver-status="ON_SCENE" disabled>On scene</button>
+            <button class="button button-secondary" type="button" data-driver-status="TRANSPORTING" disabled>Transporting</button>
+            <button class="button button-secondary" type="button" data-driver-status="AT_HOSPITAL" disabled>At hospital</button>
+            <button class="button button-secondary" type="button" data-driver-status="COMPLETED" disabled>Complete trip</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">AmbuTrack local demo · synthetic data only</footer>
+</body>
+</html>

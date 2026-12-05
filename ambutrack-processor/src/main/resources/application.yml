@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: ambutrack-processor
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ambutrack}
+    username: ${DATABASE_USERNAME:ambutrack}
+    password: ${DATABASE_PASSWORD}
+  flyway:
+    enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+logging:
+  structured:
+    format:
+      console: logstash
+

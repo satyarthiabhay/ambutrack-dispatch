@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible problem in the local simulation.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include real patient information, credentials, or API keys. For security issues, follow SECURITY.md instead."
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the relevant local profile and commands.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Java version, Docker version, and commit or release.
+    validations:
+      required: true
