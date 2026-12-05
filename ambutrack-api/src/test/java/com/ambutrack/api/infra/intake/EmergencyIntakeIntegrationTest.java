@@ -1,6 +1,8 @@
 package com.ambutrack.api.infra.intake;
 
 import com.ambutrack.api.domain.intake.TrackingTokenNotFoundException;
+import com.ambutrack.api.domain.security.Role;
+import com.ambutrack.api.infra.security.JwtTokenService;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.security.MessageDigest;
@@ -43,6 +45,9 @@ class EmergencyIntakeIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
 
     @Test
     void createsDispatchingTripAndPersistsOnlyTokenHash() throws Exception {
@@ -211,6 +216,7 @@ class EmergencyIntakeIntegrationTest extends AbstractPostgresIntegrationTest {
     private ResponseEntity<JsonNode> postEmergency(String idempotencyKey, String body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(jwtTokenService.issue(Role.CALLER, null).accessToken());
         if (idempotencyKey != null) {
             headers.set("Idempotency-Key", idempotencyKey);
         }

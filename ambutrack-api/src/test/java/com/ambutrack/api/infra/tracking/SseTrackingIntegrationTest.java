@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.ambutrack.api.AbstractPostgresIntegrationTest;
+import com.ambutrack.api.domain.security.Role;
+import com.ambutrack.api.infra.security.JwtTokenService;
 import com.ambutrack.common.LocationPing;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,6 +52,9 @@ class SseTrackingIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -141,6 +146,7 @@ class SseTrackingIntegrationTest extends AbstractPostgresIntegrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("Idempotency-Key", UUID.randomUUID().toString());
+        headers.setBearerAuth(jwtTokenService.issue(Role.CALLER, null).accessToken());
         return restTemplate.postForObject(
                 "/v1/emergencies",
                 new HttpEntity<>(
